@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Collision Simulation</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #111827;
+            color: white;
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .container {
+            background: #1f2937;
+            border-radius: 12px;
+            padding: 24px;
+            max-width: 1000px;
+            width: 100%;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3);
+        }
+        
+        h1 {
+            text-align: center;
+            margin-bottom: 24px;
+            font-size: 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+        }
+        
+        .info-btn {
+            background: #3b82f6;
+            color: white;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            font-size: 18px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background-color 0.2s;
+        }
+        
+        .info-btn:hover {
+            background: #2563eb;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .modal.active {
+            display: flex;
+        }
+        
+        .modal-content {
+            background: #1f2937;
+            border-radius: 12px;
+            padding: 32px;
+            max-width: 600px;
+            width: 100%;
+            position: relative;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+        
+        .modal-close {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            background: #374151;
+            color: white;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            font-size: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background-color 0.2s;
+        }
+        
+        .modal-close:hover {
+            background: #4b5563;
+        }
+        
+        .modal-content h2 {
+            margin-bottom: 16px;
+            color: #3b82f6;
+        }
+        
+        .modal-content h3 {
+            margin-top: 20px;
+            margin-bottom: 12px;
+            color: #60a5fa;
+            font-size: 18px;
+        }
+        
+        .modal-content p {
+            margin-bottom: 12px;
+            line-height: 1.6;
+            color: #d1d5db;
+        }
+        
+        .modal-content ul {
+            margin-left: 20px;
+            margin-bottom: 12px;
+            color: #d1d5db;
+        }
+        
+        .modal-content li {
+            margin-bottom: 8px;
+            line-height: 1.5;
+        }
+        
+        canvas {
+            width: 100%;
+            background: #030712;
+            border-radius: 8px;
+            margin-bottom: 24px;
+            display: block;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+        }
+        
+        button {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            font-weight: 500;
+        }
+        
+        .play-btn {
+            background: #2563eb;
+            color: white;
+        }
+        
+        .play-btn:hover {
+            background: #1d4ed8;
+        }
+        
+        .reset-btn {
+            background: #374151;
+            color: white;
+        }
+        
+        .reset-btn:hover {
+            background: #4b5563;
+        }
+        
+        .add-btn {
+            background: #059669;
+            color: white;
+        }
+        
+        .add-btn:hover {
+            background: #047857;
+        }
+        
+        .remove-btn {
+            background: #dc2626;
+            color: white;
+        }
+        
+        .remove-btn:hover {
+            background: #b91c1c;
+        }
+        
+        .ball-selector {
+            background: #374151;
+            padding: 16px;
+            border-radius: 8px;
+            margin-bottom: 24px;
+        }
+        
+        .ball-selector label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+        
+        select {
+            width: 100%;
+            padding: 10px;
+            background: #1f2937;
+            border: 1px solid #4b5563;
+            border-radius: 6px;
+            color: white;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        
+        select:focus {
+            outline: none;
+            border-color: #2563eb;
+        }
+        
+        .params {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        
+        .param {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .param.full-width {
+            grid-column: 1 / -1;
+        }
+        
+        label {
+            font-size: 14px;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+        
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            background: #4b5563;
+            border-radius: 3px;
+            outline: none;
+            -webkit-appearance: none;
+        }
+        
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            background: #2563eb;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+        
+        input[type="range"]::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            background: #2563eb;
+            border-radius: 50%;
+            cursor: pointer;
+            border: none;
+        }
+        
+        input[type="text"] {
+            padding: 10px;
+            background: #374151;
+            border: 1px solid #4b5563;
+            border-radius: 6px;
+            color: white;
+            font-size: 14px;
+            font-family: monospace;
+        }
+        
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #2563eb;
+        }
+        
+        .info {
+            color: #9ca3af;
+            font-size: 14px;
+        }
+        
+        .info p {
+            margin-bottom: 8px;
+        }
+        
+        .examples {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+            margin-top: 8px;
+            margin-left: 16px;
+        }
+        
+        code {
+            background: #374151;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-family: monospace;
+        }
+        
+        .section-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #374151;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>
+            Collision Simulation
+            <button class="info-btn" id="infoBtn">i</button>
+        </h1>
+        
+        <div class="modal" id="infoModal">
+            <div class="modal-content">
+                <button class="modal-close" id="closeModal">×</button>
+                <h2>About This Project</h2>
+                
+                <p>This interactive physics simulation demonstrates realistic ball dynamics on customizable curved surfaces. Experiment with multiple balls and see how they interact!</p>
+                
+                <h3>🎯 Ball Properties (Changing these only affects the selected ball)</h3>
+                <ul>
+                    <li><strong>Initial X:</strong>Set the initial X position of the selected ball - 0 to 750 pixels across</li>
+                    <li><strong>Initial Y:</strong>Set the initial Y position of the selected ball - 0 to 300 pixels down</li>
+                    <li><strong>Initial X Velocity</strong>Set the Initial X velocity of the selected ball - negative is left, positive is right</li>
+                    <li><strong>Initial Y Velocity</strong>Set the Initial Y velocity of the selected ball - negative is UP, positive is DOWN</li>
+                </ul>
+                
+                <h3>🔧 Global Parameters</h3>
+                <ul>
+                    <li><strong>Gravity:</strong> Set the acceleration due to gravity for all the objects - 800 is most realistic</li>
+                    <li><strong>Restitution:</strong>Set how elastic the balls are with the floor surface - 0 is perfectly eleastic, 0.75 is most common</li>
+                    <li><strong>Friction:</strong>Set the coefficient of kinetic friction for all balls to the floor</li>
+                </ul>
+                
+                <h3>🎮Curve equation</h3>
+                <ul>
+                    <li>Changing the equation in the box changes the shape of the surface that the objects interact with</li>
+                    <li>All expressions need to be in javascript Math syntax</li>
+                    <li>Examples:</li>
+                    <li>sin(...) → Math.sin(...)</li>
+                    <li>π → Math.PI()</li>
+                    <li>x² → x*x</li>
+                </ul>
+                
+                <h3>💡 Key Features</h3>
+                <ul>
+                    <li>Realistic ball-to-ball collisions</li>
+                    <li>Accurate curve collision detection</li>
+                    <li>Customizable gravity, friction, and bounciness</li>
+                    <li>Real-time velocity vectors visualization</li>
+                    <li>Multiple colored balls with individual properties</li>
+                </ul>
+                
+                <p style="margin-top: 20px; font-size: 14px; color: #9ca3af;">
+                    This tool makes physics education accessible to anyone with a web browser - no expensive lab equipment needed!
+                </p>
+            </div>
+        </div>
+        
+        <canvas id="canvas" width="800" height="400"></canvas>
+        
+        <div class="controls">
+            <button class="play-btn" id="playBtn">▶ Play</button>
+            <button class="reset-btn" id="resetBtn">↻ Reset All</button>
+            <button class="add-btn" id="addBtn">+ Add Ball</button>
+            <button class="remove-btn" id="removeBtn">− Remove Ball</button>
+        </div>
+        
+        <div class="ball-selector">
+            <label>Select Ball to Edit:</label>
+            <select id="ballSelect"></select>
+        </div>
+        
+        <div class="section-title">Ball Properties</div>
+        
+        <div class="params">
+            <div class="param">
+                <label>Initial X: <span id="initialXVal">0</span> px</label>
+                <input type="range" id="initialX" min="0" max="750" step="10" value="0">
+            </div>
+            
+            <div class="param">
+                <label>Initial Y: <span id="initialYVal">50</span> px</label>
+                <input type="range" id="initialY" min="10" max="300" step="5" value="50">
+            </div>
+            
+            <div class="param">
+                <label>Initial Velocity X: <span id="initialVxVal">250</span> px/s</label>
+                <input type="range" id="initialVx" min="-500" max="500" step="10" value="250">
+            </div>
+            
+            <div class="param">
+                <label>Initial Velocity Y: <span id="initialVyVal">0</span> px/s</label>
+                <input type="range" id="initialVy" min="-500" max="500" step="10" value="0">
+            </div>
+        </div>
+        
+        <div class="section-title">Physics Parameters (Global)</div>
+        
+        <div class="params">
+            <div class="param">
+                <label>Gravity: <span id="gravityVal">800</span> px/s²</label>
+                <input type="range" id="gravity" min="0" max="1500" step="10" value="800">
+            </div>
+            
+            <div class="param">
+                <label>Restitution: <span id="restitutionVal">0.75</span></label>
+                <input type="range" id="restitution" min="0" max="1" step="0.01" value="0.75">
+            </div>
+            
+            <div class="param">
+                <label>Friction: <span id="frictionVal">0.100</span></label>
+                <input type="range" id="friction" min="0" max="0.8" step="0.01" value="0.1">
+            </div>
+            
+            <div class="param full-width">
+                <label>Curve Equation (y = ...)</label>
+                <input type="text" id="curveEquation" value="0.001 * x * x">
+            </div>
+        </div>
+        
+        <div class="info">
+            <p><span style="color: #22c55e; font-weight: bold;">→</span> Green arrow shows velocity vector</p>
+            <p style="font-weight: 600; color: #d1d5db;">Try these curve equations:</p>
+            <div class="examples">
+                <code>(-0.004*(x-600)*(x))+30</code>
+                <code>50*Math.sin((0.02*x)+Math.PI)+300</code>
+                <code>100 + 80 * Math.sin(x/80)</code>
+                <code>300 - 0.5 * x</code>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const playBtn = document.getElementById('playBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const addBtn = document.getElementById('addBtn');
+        const removeBtn = document.getElementById('removeBtn');
+        const ballSelect = document.getElementById('ballSelect');
+        const infoBtn = document.getElementById('infoBtn');
+        const infoModal = document.getElementById('infoModal');
+        const closeModal = document.getElementById('closeModal');
+        
+        let isPlaying = false;
+        let animationId = null;
+        let selectedBallIndex = 0;
+        
+        // Modal controls
+        infoBtn.addEventListener('click', () => {
+            infoModal.classList.add('active');
+        });
+        
+        closeModal.addEventListener('click', () => {
+            infoModal.classList.remove('active');
+        });
+        
+        infoModal.addEventListener('click', (e) => {
+            if (e.target === infoModal) {
+                infoModal.classList.remove('active');
+            }
+        });
+        
+        const colors = [
+            { primary: '#ef4444', light: '#fca5a5', dark: '#991b1b' }, // Red
+            { primary: '#3b82f6', light: '#93c5fd', dark: '#1e40af' }, // Blue
+            { primary: '#10b981', light: '#6ee7b7', dark: '#065f46' }, // Green
+            { primary: '#f59e0b', light: '#fcd34d', dark: '#92400e' }, // Orange
+            { primary: '#8b5cf6', light: '#c4b5fd', dark: '#5b21b6' }, // Purple
+            { primary: '#ec4899', light: '#f9a8d4', dark: '#9f1239' }, // Pink
+            { primary: '#14b8a6', light: '#5eead4', dark: '#115e59' }, // Teal
+            { primary: '#f97316', light: '#fdba74', dark: '#9a3412' }, // Deep Orange
+        ];
+        
+        const params = {
+            gravity: 800,
+            restitution: 0.75,
+            friction: 0.1,
+            curveEquation: '300'
+        };
+        
+        const balls = [
+            {
+                x: 0, y: 50, vx: 250, vy: 0,
+                initialX: 0, initialY: 50, initialVx: 250, initialVy: 0,
+                colorIndex: 0
+            }
+        ];
+        
+        const ballRadius = 12;
+        let lastTime = performance.now();
+        
+        function updateBallSelector() {
+            ballSelect.innerHTML = '';
+            balls.forEach((ball, i) => {
+                const option = document.createElement('option');
+                option.value = i;
+                option.textContent = `Ball ${i + 1}`;
+                option.style.color = colors[ball.colorIndex].primary;
+                ballSelect.appendChild(option);
+            });
+            ballSelect.value = selectedBallIndex;
+        }
+        
+        function loadBallData() {
+            const ball = balls[selectedBallIndex];
+            document.getElementById('initialX').value = ball.initialX;
+            document.getElementById('initialY').value = ball.initialY;
+            document.getElementById('initialVx').value = ball.initialVx;
+            document.getElementById('initialVy').value = ball.initialVy;
+            
+            document.getElementById('initialXVal').textContent = Math.round(ball.initialX);
+            document.getElementById('initialYVal').textContent = Math.round(ball.initialY);
+            document.getElementById('initialVxVal').textContent = Math.round(ball.initialVx);
+            document.getElementById('initialVyVal').textContent = Math.round(ball.initialVy);
+        }
+        
+        function saveBallData() {
+            const ball = balls[selectedBallIndex];
+            ball.initialX = parseFloat(document.getElementById('initialX').value);
+            ball.initialY = parseFloat(document.getElementById('initialY').value);
+            ball.initialVx = parseFloat(document.getElementById('initialVx').value);
+            ball.initialVy = parseFloat(document.getElementById('initialVy').value);
+        }
+        
+        // Update parameter values
+        function updateParam(id, value) {
+            params[id] = parseFloat(value);
+            document.getElementById(id + 'Val').textContent = 
+                id.includes('restitution') ? value : 
+                id.includes('friction') ? parseFloat(value).toFixed(3) :
+                Math.round(value);
+        }
+        
+        function updateBallParam(id, value) {
+            const ball = balls[selectedBallIndex];
+            ball[id] = parseFloat(value);
+            document.getElementById(id + 'Val').textContent = Math.round(value);
+        }
+        
+        // Event listeners
+        document.getElementById('gravity').addEventListener('input', (e) => updateParam('gravity', e.target.value));
+        document.getElementById('restitution').addEventListener('input', (e) => updateParam('restitution', e.target.value));
+        document.getElementById('friction').addEventListener('input', (e) => updateParam('friction', e.target.value));
+        document.getElementById('curveEquation').addEventListener('input', (e) => params.curveEquation = e.target.value);
+        
+        document.getElementById('initialX').addEventListener('input', (e) => updateBallParam('initialX', e.target.value));
+        document.getElementById('initialY').addEventListener('input', (e) => updateBallParam('initialY', e.target.value));
+        document.getElementById('initialVx').addEventListener('input', (e) => updateBallParam('initialVx', e.target.value));
+        document.getElementById('initialVy').addEventListener('input', (e) => updateBallParam('initialVy', e.target.value));
+        
+        ballSelect.addEventListener('change', (e) => {
+            saveBallData();
+            selectedBallIndex = parseInt(e.target.value);
+            loadBallData();
+        });
+        
+        playBtn.addEventListener('click', () => {
+            isPlaying = !isPlaying;
+            playBtn.innerHTML = isPlaying ? '⏸ Pause' : '▶ Play';
+        });
+        
+        resetBtn.addEventListener('click', () => {
+            balls.forEach(ball => {
+                ball.x = ball.initialX;
+                ball.y = ball.initialY;
+                ball.vx = ball.initialVx;
+                ball.vy = ball.initialVy;
+            });
+            isPlaying = false;
+            playBtn.innerHTML = '▶ Play';
+        });
+        
+        addBtn.addEventListener('click', () => {
+            if (balls.length < colors.length) {
+                saveBallData();
+                balls.push({
+                    x: 100, y: 50, vx: 200, vy: 0,
+                    initialX: 100, initialY: 50, initialVx: 200, initialVy: 0,
+                    colorIndex: balls.length
+                });
+                selectedBallIndex = balls.length - 1;
+                updateBallSelector();
+                loadBallData();
+            }
+        });
+        
+        removeBtn.addEventListener('click', () => {
+            if (balls.length > 1) {
+                balls.splice(selectedBallIndex, 1);
+                selectedBallIndex = Math.min(selectedBallIndex, balls.length - 1);
+                updateBallSelector();
+                loadBallData();
+            }
+        });
+        
+        function evaluateCurve(x) {
+            try {
+                const clampedX = Math.max(0, Math.min(800, x));
+                const result = eval(params.curveEquation.replace(/x/g, `(${clampedX})`));
+                return result;
+            } catch (e) {
+                return 0.001 * x * x;
+            }
+        }
+        
+        function animate(currentTime) {
+            const dt = Math.min((currentTime - lastTime) / 1000, 0.02);
+            lastTime = currentTime;
+            
+            if (isPlaying) {
+                balls.forEach(ball => {
+                    ball.vy += params.gravity * dt;
+                    
+                    const oldX = ball.x;
+                    const oldY = ball.y;
+                    
+                    ball.x += ball.vx * dt;
+                    ball.y += ball.vy * dt;
+                    
+                    // Wall collisions
+                    if (ball.x < ballRadius) {
+                        ball.x = ballRadius;
+                        ball.vx = Math.abs(ball.vx) * params.restitution;
+                    }
+                    if (ball.x > canvas.width - ballRadius) {
+                        ball.x = canvas.width - ballRadius;
+                        ball.vx = -Math.abs(ball.vx) * params.restitution;
+                    }
+                    
+                    // Curve collision
+                    const curveYAtBall = evaluateCurve(ball.x);
+                    const ballBottom = ball.y + ballRadius;
+                    
+                    if (ballBottom >= curveYAtBall) {
+                        let t0 = 0, t1 = 1, collisionT = 1;
+                        
+                        for (let i = 0; i < 10; i++) {
+                            const tMid = (t0 + t1) / 2;
+                            const testX = oldX + (ball.x - oldX) * tMid;
+                            const testY = oldY + (ball.y - oldY) * tMid;
+                            const testCurveY = evaluateCurve(testX);
+                            
+                            if (testY + ballRadius >= testCurveY) {
+                                t1 = tMid;
+                                collisionT = tMid;
+                            } else {
+                                t0 = tMid;
+                            }
+                        }
+                        
+                        const collisionX = oldX + (ball.x - oldX) * collisionT;
+                        const dx = 1.0;
+                        const curveYLeft = evaluateCurve(collisionX - dx);
+                        const curveYRight = evaluateCurve(collisionX + dx);
+                        
+                        const tx = 2 * dx;
+                        const ty = curveYRight - curveYLeft;
+                        const tLen = Math.sqrt(tx * tx + ty * ty);
+                        
+                        const nx = -ty / tLen;
+                        const ny = tx / tLen;
+                        
+                        const vNormal = ball.vx * nx + ball.vy * ny;
+                        const vTangent = ball.vx * (-ny) + ball.vy * nx;
+                        
+                        if (vNormal > 0) {
+                            const vNormalNew = -vNormal * params.restitution;
+                            const vTangentNew = vTangent * (1 - params.friction);
+                            
+                            ball.vx = vNormalNew * nx + vTangentNew * (-ny);
+                            ball.vy = vNormalNew * ny + vTangentNew * nx;
+                            
+                            ball.x = collisionX;
+                            ball.y = evaluateCurve(collisionX) - ballRadius;
+                            
+                            const remainingT = 1 - collisionT;
+                            ball.x += ball.vx * dt * remainingT;
+                            ball.y += ball.vy * dt * remainingT;
+                        }
+                    }
+                });
+                
+                // Ball-to-ball collisions
+                for (let i = 0; i < balls.length; i++) {
+                    for (let j = i + 1; j < balls.length; j++) {
+                        const ball1 = balls[i];
+                        const ball2 = balls[j];
+                        
+                        const dx = ball2.x - ball1.x;
+                        const dy = ball2.y - ball1.y;
+                        const distance = Math.sqrt(dx * dx + dy * dy);
+                        
+                        // Check if balls are colliding
+                        if (distance < 2 * ballRadius) {
+                            // Normal vector from ball1 to ball2
+                            const nx = dx / distance;
+                            const ny = dy / distance;
+                            
+                            // Relative velocity
+                            const dvx = ball2.vx - ball1.vx;
+                            const dvy = ball2.vy - ball1.vy;
+                            
+                            // Relative velocity in collision normal direction
+                            const dvn = dvx * nx + dvy * ny;
+                            
+                            // Do not resolve if velocities are separating
+                            if (dvn < 0) {
+                                // Apply impulse with restitution
+                                const impulse = -(1 + params.restitution) * dvn / 2;
+                                
+                                ball1.vx -= impulse * nx;
+                                ball1.vy -= impulse * ny;
+                                ball2.vx += impulse * nx;
+                                ball2.vy += impulse * ny;
+                                
+                                // Separate overlapping balls
+                                const overlap = 2 * ballRadius - distance;
+                                const separationX = (overlap / 2) * nx;
+                                const separationY = (overlap / 2) * ny;
+                                
+                                ball1.x -= separationX;
+                                ball1.y -= separationY;
+                                ball2.x += separationX;
+                                ball2.y += separationY;
+                            }
+                        }
+                    }
+                }
+            }
+            
+            // Draw
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Grid
+            ctx.strokeStyle = '#374151';
+            ctx.lineWidth = 1;
+            for (let x = 0; x <= canvas.width; x += 50) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, canvas.height);
+                ctx.stroke();
+                if (x % 100 === 0) {
+                    ctx.fillStyle = '#6b7280';
+                    ctx.font = '12px monospace';
+                    ctx.fillText(x, x + 3, 15);
+                }
+            }
+            for (let y = 0; y <= canvas.height; y += 50) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(canvas.width, y);
+                ctx.stroke();
+                if (y % 100 === 0) {
+                    ctx.fillStyle = '#6b7280';
+                    ctx.font = '12px monospace';
+                    ctx.fillText(y, 3, y + 15);
+                }
+            }
+            
+            // Curve
+            ctx.strokeStyle = '#3b82f6';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            for (let x = 0; x <= canvas.width; x += 2) {
+                const y = evaluateCurve(x);
+                if (x === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+            
+            // Balls
+            balls.forEach((ball, index) => {
+                const color = colors[ball.colorIndex];
+                
+                // Ball
+                const gradient = ctx.createRadialGradient(ball.x - 3, ball.y - 3, 2, ball.x, ball.y, ballRadius);
+                gradient.addColorStop(0, color.light);
+                gradient.addColorStop(1, color.primary);
+                ctx.fillStyle = gradient;
+                ctx.beginPath();
+                ctx.arc(ball.x, ball.y, ballRadius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = color.dark;
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                
+                // Velocity vector
+                const velocityScale = 0.12;
+                const vx = ball.vx * velocityScale;
+                const vy = ball.vy * velocityScale;
+                const vMag = Math.sqrt(vx * vx + vy * vy);
+                
+                if (vMag > 2) {
+                    ctx.strokeStyle = '#22c55e';
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.moveTo(ball.x, ball.y);
+                    ctx.lineTo(ball.x + vx, ball.y + vy);
+                    ctx.stroke();
+                    
+                    const arrowSize = 12;
+                    const angle = Math.atan2(vy, vx);
+                    ctx.fillStyle = '#22c55e';
+                    ctx.beginPath();
+                    ctx.moveTo(ball.x + vx, ball.y + vy);
+                    ctx.lineTo(ball.x + vx - arrowSize * Math.cos(angle - Math.PI / 7),
+                              ball.y + vy - arrowSize * Math.sin(angle - Math.PI / 7));
+                    ctx.lineTo(ball.x + vx - arrowSize * Math.cos(angle + Math.PI / 7),
+                              ball.y + vy - arrowSize * Math.sin(angle + Math.PI / 7));
+                    ctx.closePath();
+                    ctx.fill();
+                }
+                
+                // Ball info
+                const speed = Math.sqrt(ball.vx * ball.vx + ball.vy * ball.vy);
+                ctx.fillStyle = '#ffffff';
+                ctx.font = '14px monospace';
+                const yOffset = 25 + index * 75;
+                ctx.fillText(`Ball ${index + 1}:`, 10, yOffset);
+                ctx.fillText(`Speed: ${speed.toFixed(0)} px/s`, 10, yOffset + 20);
+                ctx.fillText(`X: ${ball.x.toFixed(1)}`, 10, yOffset + 40);
+                ctx.fillText(`Y: ${ball.y.toFixed(1)}`, 10, yOffset + 60);
+            });
+            
+            animationId = requestAnimationFrame(animate);
+        }
+        
+        updateBallSelector();
+        loadBallData();
+        animate(performance.now());
+    </script>
+</body>
+</html>
